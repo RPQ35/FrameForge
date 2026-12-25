@@ -1,0 +1,39 @@
+[package]
+name = "frameforge"
+version = "1.0.0"
+edition = "2021"
+authors = ["FrameForge Team"]
+description = "Native Windows 11 Pro Video Editor"
+
+[[bin]]
+name = "FrameForge"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.28", features = ["wgpu"] }
+egui = "0.28"
+egui_extras = { version = "0.28", features = ["all_loaders", "image"] }
+egui-wgpu = "0.28"
+wgpu = "0.20"
+bytemuck = { version = "1.16", features = ["derive"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+crossbeam-channel = "0.5"
+cpal = "0.15"
+rubato = "0.15"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+ab_glyph = "0.2"
+rfd = "0.14"
+uuid = { version = "1.8", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+parking_lot = "0.12"
+log = "0.4"
+env_logger = "0.11"
+
+[build-dependencies]
+winres = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

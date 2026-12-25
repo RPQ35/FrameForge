@@ -1,0 +1,21 @@
+pub mod media_bin;
+pub mod preview;
+pub mod inspector;
+pub mod toolbar;
+pub mod timeline_panel;
+pub mod export_dialog;
+pub mod settings;
+pub mod shortcuts_overlay;
+pub mod project_dialogs;
+pub mod ai_dialog;
+
+pub use media_bin::*;
+pub use preview::*;
+pub use inspector::*;
+pub use toolbar::*;
+pub use timeline_panel::*;
+pub use export_dialog::*;
+pub use settings::*;
+pub use shortcuts_overlay::*;
+pub use project_dialogs::*;
+pub use ai_dialog::*;

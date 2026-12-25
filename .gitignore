@@ -1,0 +1,25 @@
+# Rust build artifacts
+/target/
+
+# Packaged binaries & installers
+/dist/
+*.exe
+*.zip
+*.msi
+*.pdb
+
+# Local synthetic test media & user projects
+/assets/test/
+/project_folder/
+.frameforge_cache/
+
+# Runtime logs, settings & backups
+crash.log
+settings.json
+*.bak
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
