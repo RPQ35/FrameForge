@@ -1,0 +1,2068 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FrameForge — Native Windows 11 Pro Video Editor</title>
+  <meta name="description" content="FrameForge is a 100% native Windows 11 x64 pro video editor built in Rust with wgpu GPU compositing, bundled FFmpeg, offline AI, and unlimited 4K/60 exports." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('ff-theme');
+        var theme = saved === 'light' || saved === 'dark'
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+  <style>
+    /* ============================================================
+       RETRO-MODERN STUDIO DESIGN TOKENS (LIGHT & DARK)
+       ============================================================ */
+    :root,
+    html[data-theme="dark"] {
+      --bg: #111318;
+      --bg-alt: #151820;
+      --surface: #181B22;
+      --surface-elev: #1F232C;
+      --surface-inset: #0C0E12;
+      --ink: #EDEFF3;
+      --ink-muted: #9BA3B4;
+      --ink-soft: #6C7486;
+      --border: #2B303B;
+      --border-strong: #3F4758;
+      --shadow-solid: #08090C;
+      --grid-line: rgba(255, 255, 255, 0.032);
+      --accent: #F2A03D;
+      --accent-hover: #FFB45C;
+      --accent-ink: #121418;
+      --accent-soft: rgba(242, 160, 61, 0.14);
+      --emerald: #38A88A;
+      --emerald-soft: rgba(56, 168, 138, 0.14);
+      --sapphire: #5B8CC4;
+      --sapphire-soft: rgba(91, 140, 196, 0.16);
+      --violet: #9B74F7;
+      --ruby: #D9655E;
+      --code-bg: #0D1015;
+      --code-ink: #DCE3EE;
+      --glass-nav: rgba(17, 19, 24, 0.84);
+      --scanline: rgba(255, 255, 255, 0.02);
+      --switch-track: #262B36;
+      --switch-thumb: #F2A03D;
+    }
+
+    html[data-theme="light"] {
+      --bg: #F6F3EC;
+      --bg-alt: #EEE9DD;
+      --surface: #FDFBF7;
+      --surface-elev: #FFFFFF;
+      --surface-inset: #EAE4D7;
+      --ink: #16181F;
+      --ink-muted: #4B5160;
+      --ink-soft: #737A89;
+      --border: #CFC8B8;
+      --border-strong: #16181F;
+      --shadow-solid: #16181F;
+      --grid-line: rgba(22, 24, 31, 0.048);
+      --accent: #D97706;
+      --accent-hover: #B45309;
+      --accent-ink: #FFFDF8;
+      --accent-soft: rgba(217, 119, 6, 0.13);
+      --emerald: #1F6E5C;
+      --emerald-soft: rgba(31, 110, 92, 0.12);
+      --sapphire: #2B547E;
+      --sapphire-soft: rgba(43, 84, 126, 0.12);
+      --violet: #6D28D9;
+      --ruby: #B83B35;
+      --code-bg: #1B1E26;
+      --code-ink: #E8ECF4;
+      --glass-nav: rgba(246, 243, 236, 0.88);
+      --scanline: rgba(22, 24, 31, 0.018);
+      --switch-track: #E2DACB;
+      --switch-thumb: #16181F;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      transition: background-color 240ms ease, color 240ms ease;
+    }
+    body {
+      margin: 0;
+      line-height: 1.62;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 32px 32px;
+      color: var(--ink);
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: 'Space Grotesk', 'Manrope', sans-serif;
+      letter-spacing: -0.02em;
+      margin: 0;
+      line-height: 1.15;
+    }
+    a { color: inherit; text-decoration: none; }
+    code, pre, kbd, .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+
+    .container {
+      width: min(1320px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    /* Tactile retro-modern offset buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface-elev);
+      color: var(--ink);
+      box-shadow: 2px 2px 0 var(--shadow-solid);
+      cursor: pointer;
+      transition: transform 120ms ease, box-shadow 120ms ease, background-color 140ms ease, border-color 140ms ease;
+      white-space: nowrap;
+    }
+    .btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--shadow-solid); }
+    .btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--shadow-solid); }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--border-strong);
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-emerald {
+      background: var(--emerald);
+      color: #F4FFF9;
+      border-color: var(--border-strong);
+    }
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--border);
+      box-shadow: none;
+    }
+    .btn-ghost:hover {
+      background: var(--surface-elev);
+      border-color: var(--border-strong);
+      box-shadow: 2px 2px 0 var(--shadow-solid);
+    }
+    .btn-sm { padding: 7px 12px; font-size: 0.8rem; }
+
+    /* Keycaps */
+    kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      border-radius: 5px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 2px 0 var(--shadow-solid);
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    /* ============================================================
+       STICKY NAVBAR
+       ============================================================ */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: var(--glass-nav);
+      border-bottom: 1.5px solid var(--border);
+    }
+    .navbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      height: 64px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .brand-wordmark {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.65rem;
+      letter-spacing: 0.06em;
+      line-height: 1;
+      color: var(--ink);
+    }
+    .version-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .nav-links a {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      padding: 6px 10px;
+      border-radius: 6px;
+      transition: color 120ms ease, background-color 120ms ease;
+    }
+    .nav-links a:hover { color: var(--ink); background: var(--surface-elev); }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .search-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-muted);
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      min-width: 170px;
+      justify-content: space-between;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+    .search-trigger:hover { border-color: var(--accent); color: var(--ink); }
+    .search-trigger-left { display: inline-flex; align-items: center; gap: 6px; }
+
+    /* Tactile Light / Dark Switch */
+    .theme-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 62px;
+      height: 32px;
+      padding: 3px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--switch-track);
+      box-shadow: 2px 2px 0 var(--shadow-solid);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 220ms ease, border-color 220ms ease;
+    }
+    .theme-switch .icon-sun,
+    .theme-switch .icon-moon {
+      width: 14px;
+      height: 14px;
+      z-index: 2;
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      transition: opacity 180ms ease;
+    }
+    .theme-switch .icon-sun { left: 8px; color: #D97706; }
+    .theme-switch .icon-moon { right: 8px; color: #121418; }
+    html[data-theme="dark"] .theme-switch .icon-sun { opacity: 0.55; color: #EDEFF3; }
+    html[data-theme="dark"] .theme-switch .icon-moon { opacity: 1; color: #121418; }
+    html[data-theme="light"] .theme-switch .icon-sun { opacity: 1; color: #FFFDF8; }
+    html[data-theme="light"] .theme-switch .icon-moon { opacity: 0.55; color: #16181F; }
+    .theme-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--switch-thumb);
+      transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 200ms ease;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.28);
+    }
+    html[data-theme="dark"] .theme-thumb { transform: translateX(30px); }
+    html[data-theme="light"] .theme-thumb { transform: translateX(0); }
+
+    /* ============================================================
+       HERO SECTION
+       ============================================================ */
+    .hero {
+      padding: 52px 0 42px;
+      position: relative;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.18fr);
+      gap: 36px;
+      align-items: center;
+    }
+    .status-strip {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      box-shadow: 2px 2px 0 var(--shadow-solid);
+      color: var(--ink-muted);
+      margin-bottom: 18px;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--emerald);
+      box-shadow: 0 0 0 3px var(--emerald-soft);
+    }
+    .hero h1 {
+      font-size: clamp(2.45rem, 4.6vw, 3.85rem);
+      font-weight: 700;
+      line-height: 1.02;
+      margin-bottom: 16px;
+    }
+    .hero h1 .amber { color: var(--accent); }
+    .hero-lead {
+      font-size: 1.06rem;
+      color: var(--ink-muted);
+      max-width: 56ch;
+      margin: 0 0 24px;
+    }
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.8rem;
+      color: var(--ink-soft);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .hero-meta strong { color: var(--ink-muted); }
+
+    /* Interactive Retro-Modern NLE Preview Mockup */
+    .studio-window {
+      border-radius: 12px;
+      border: 2px solid var(--border-strong);
+      background: #14161A;
+      color: #E8EAED;
+      box-shadow: 6px 6px 0 var(--shadow-solid);
+      overflow: hidden;
+      font-family: 'Manrope', sans-serif;
+    }
+    .studio-titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: #1C1F26;
+      border-bottom: 1px solid #2A2E37;
+      font-size: 0.72rem;
+    }
+    .studio-dots { display: flex; gap: 6px; }
+    .studio-dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(0,0,0,0.35);
+    }
+    .studio-dots .d1 { background: #E5484D; }
+    .studio-dots .d2 { background: #F2A03D; }
+    .studio-dots .d3 { background: #38A88A; }
+    .studio-title { font-family: 'JetBrains Mono', monospace; color: #9AA0AA; font-size: 0.7rem; }
+    .studio-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(242, 160, 61, 0.16);
+      color: #F2A03D;
+      border: 1px solid rgba(242, 160, 61, 0.4);
+    }
+    .studio-upper {
+      display: grid;
+      grid-template-columns: 0.85fr 1.6fr 0.95fr;
+      gap: 6px;
+      padding: 6px;
+      border-bottom: 1px solid #2A2E37;
+    }
+    .studio-pane {
+      background: #1C1F26;
+      border: 1px solid #2A2E37;
+      border-radius: 6px;
+      padding: 7px;
+      font-size: 0.66rem;
+    }
+    .pane-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.61rem;
+      color: #9AA0AA;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .media-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #14161A;
+      border: 1px solid #2A2E37;
+      border-radius: 4px;
+      padding: 4px 5px;
+      margin-bottom: 5px;
+    }
+    .media-thumb {
+      width: 28px;
+      height: 18px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+    .media-name { font-size: 0.62rem; color: #DCE1E8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .preview-canvas {
+      position: relative;
+      height: 128px;
+      border-radius: 4px;
+      background:
+        radial-gradient(circle at 60% 38%, rgba(242, 160, 61, 0.42), transparent 52%),
+        linear-gradient(135deg, #0D1117 0%, #241914 48%, #101E28 100%);
+      border: 1px solid #2A2E37;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .preview-canvas.impact-active {
+      background:
+        radial-gradient(circle at 50% 50%, #FFFFFF 0%, #F4F4F4 26%, #111111 28%, #000000 100%);
+      filter: contrast(1.4);
+    }
+    .preview-canvas .scanlines {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(255,255,255,0.03) 4px);
+      pointer-events: none;
+    }
+    .preview-guides {
+      position: absolute;
+      inset: 12px;
+      border: 1px dashed rgba(242, 160, 61, 0.7);
+      pointer-events: none;
+      display: none;
+    }
+    .preview-canvas.show-guides .preview-guides { display: block; }
+    .preview-reticle {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.55rem;
+      letter-spacing: 0.08em;
+      color: #F2A03D;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.75);
+      z-index: 2;
+      transition: transform 150ms ease, color 150ms ease;
+    }
+    .preview-canvas.impact-active .preview-reticle {
+      color: #111111;
+      text-shadow: 0 0 12px #FFFFFF;
+      transform: scale(1.14) rotate(-2deg);
+    }
+    .preview-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 6px;
+      gap: 6px;
+    }
+    .preview-tc {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      color: #F2A03D;
+      font-weight: 700;
+    }
+    .preview-btn {
+      background: #282C36;
+      color: #E8EAED;
+      border: 1px solid #383E4C;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 0.62rem;
+      font-family: 'JetBrains Mono', monospace;
+      cursor: pointer;
+    }
+    .preview-btn.active { background: #F2A03D; color: #14161A; border-color: #F2A03D; font-weight: 700; }
+    .insp-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6rem;
+      color: #9AA0AA;
+    }
+    .insp-bar {
+      height: 5px;
+      border-radius: 99px;
+      background: #0F1115;
+      overflow: hidden;
+      margin-bottom: 7px;
+      border: 1px solid #2A2E37;
+    }
+    .insp-bar i { display: block; height: 100%; background: #F2A03D; }
+
+    .studio-timeline {
+      padding: 7px 8px 9px;
+      position: relative;
+      background: #14161A;
+    }
+    .tl-ruler {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.58rem;
+      color: #7D8596;
+      padding: 0 0 4px 72px;
+      border-bottom: 1px solid #2A2E37;
+      margin-bottom: 5px;
+    }
+    .tl-tracks { position: relative; }
+    .tl-track {
+      display: grid;
+      grid-template-columns: 66px 1fr;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .tl-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6rem;
+      color: #9AA0AA;
+      background: #1C1F26;
+      border: 1px solid #2A2E37;
+      border-radius: 3px;
+      padding: 3px 5px;
+    }
+    .tl-lane {
+      position: relative;
+      height: 20px;
+      background: #191C22;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .tl-clip {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      border-radius: 3px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.56rem;
+      display: flex;
+      align-items: center;
+      padding: 0 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      font-weight: 600;
+    }
+    .c-adj { background: #B87A28; color: #14161A; }
+    .c-vid { background: #3D5A80; color: #FFFFFF; }
+    .c-aud { background: #2F6F5E; color: #FFFFFF; }
+    .c-txt { background: #7451C8; color: #FFFFFF; }
+    .tl-playhead {
+      position: absolute;
+      top: -16px;
+      bottom: 0;
+      width: 2px;
+      background: #F2A03D;
+      left: 72px;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .tl-playhead::before {
+      content: "";
+      position: absolute;
+      top: -3px;
+      left: -4px;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid #F2A03D;
+    }
+    .tl-scrubber {
+      width: 100%;
+      margin-top: 4px;
+      accent-color: #F2A03D;
+      cursor: pointer;
+    }
+
+    /* Bento Metrics Strip */
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+      margin: 28px 0 10px;
+    }
+    .metric-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+      transition: border-color 140ms ease, transform 140ms ease;
+    }
+    .metric-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .metric-val {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+    .metric-lbl { font-size: 0.76rem; color: var(--ink-muted); font-weight: 600; }
+
+    /* ============================================================
+       DOCUMENTATION WORKBENCH (SEARCH + CLASSIFIED DIVIDERS)
+       ============================================================ */
+    .docs-header-band {
+      margin-top: 38px;
+      padding: 20px 0 16px;
+      border-top: 2px solid var(--border-strong);
+      border-bottom: 1.5px solid var(--border);
+      background: var(--bg-alt);
+    }
+    .search-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .doc-search-wrap {
+      position: relative;
+      flex: 1 1 320px;
+    }
+    .doc-search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-soft);
+      pointer-events: none;
+    }
+    .doc-search-input {
+      width: 100%;
+      padding: 11px 86px 11px 40px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface-elev);
+      color: var(--ink);
+      font-family: 'Manrope', sans-serif;
+      font-size: 0.94rem;
+      font-weight: 500;
+      box-shadow: 3px 3px 0 var(--shadow-solid);
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+    .doc-search-input:focus { border-color: var(--accent); }
+    .doc-search-clear {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-muted);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+    }
+    .doc-search-clear.visible { display: inline-flex; }
+    .match-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+    }
+    .match-badge strong { color: var(--accent); }
+
+    /* Classification Filter Pills */
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 120ms ease;
+    }
+    .pill .num { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; opacity: 0.75; }
+    .pill:hover { border-color: var(--accent); color: var(--ink); }
+    .pill.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--border-strong);
+      box-shadow: 2px 2px 0 var(--shadow-solid);
+    }
+
+    /* 3-Column Tailwind-style Docs Layout */
+    .docs-layout {
+      display: grid;
+      grid-template-columns: 235px minmax(0, 1fr) 210px;
+      gap: 28px;
+      padding: 28px 0 56px;
+      align-items: start;
+    }
+    .docs-sidebar, .docs-toc {
+      position: sticky;
+      top: 82px;
+      max-height: calc(100vh - 98px);
+      overflow-y: auto;
+    }
+    .sidebar-group { margin-bottom: 18px; }
+    .sidebar-group-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      margin-bottom: 6px;
+      padding-left: 8px;
+    }
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      padding: 5px 8px;
+      border-left: 2px solid transparent;
+      border-radius: 0 6px 6px 0;
+      transition: all 120ms ease;
+    }
+    .sidebar-link:hover { color: var(--ink); background: var(--surface); }
+    .sidebar-link.active {
+      color: var(--accent);
+      border-left-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .sidebar-code { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; opacity: 0.72; }
+
+    /* Classification Section Divider */
+    .doc-section {
+      margin-bottom: 42px;
+      scroll-margin-top: 88px;
+    }
+    .doc-section.is-hidden { display: none; }
+
+    .section-divider {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--border-strong);
+      position: relative;
+    }
+    .section-divider::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: -2px;
+      width: 112px;
+      height: 4px;
+      background: var(--accent);
+    }
+    .divider-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .class-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 3px 9px;
+      border-radius: 4px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: 1px solid var(--border-strong);
+      box-shadow: 2px 2px 0 var(--shadow-solid);
+    }
+    .class-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.69rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--surface-elev);
+      border: 1px solid var(--border);
+      color: var(--ink-muted);
+    }
+    .section-divider h2 { font-size: 1.6rem; font-weight: 700; }
+    .section-divider p { margin: 0; font-size: 0.92rem; color: var(--ink-muted); }
+
+    /* Doc Cards & Callouts */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .card-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .doc-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      transition: border-color 140ms ease;
+    }
+    .doc-card:hover { border-color: var(--border-strong); }
+    .doc-card.is-hidden { display: none; }
+    .doc-card h3 {
+      font-size: 1rem;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .doc-card p, .doc-card li { font-size: 0.88rem; color: var(--ink-muted); }
+    .doc-card ul { margin: 8px 0 0; padding-left: 18px; }
+    .doc-card li { margin-bottom: 4px; }
+
+    .callout {
+      border-radius: 9px;
+      border: 1.5px solid var(--border-strong);
+      border-left: 5px solid var(--accent);
+      background: var(--accent-soft);
+      padding: 12px 15px;
+      font-size: 0.86rem;
+      color: var(--ink);
+      margin: 12px 0;
+    }
+    .callout.emerald { border-left-color: var(--emerald); background: var(--emerald-soft); }
+    .callout strong { color: var(--ink); }
+
+    /* Code Blocks */
+    .code-block {
+      border-radius: 9px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--code-bg);
+      color: var(--code-ink);
+      overflow: hidden;
+      margin: 12px 0;
+      box-shadow: 3px 3px 0 var(--shadow-solid);
+    }
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: #9AA3B5;
+    }
+    .copy-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #E2E8F0;
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: #F2A03D; color: #F2A03D; }
+    .code-block pre {
+      margin: 0;
+      padding: 12px 14px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      line-height: 1.55;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      margin-top: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      background: var(--bg-alt);
+      border-bottom: 1.5px solid var(--border);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--ink-muted);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr.is-hidden { display: none; }
+    td strong { color: var(--ink); }
+
+    /* Highlighted search term */
+    mark.hl {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-radius: 2px;
+      padding: 0 2px;
+    }
+
+    /* Right TOC Panel */
+    .toc-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .toc-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      margin-bottom: 8px;
+    }
+    .toc-list a {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      padding: 4px 0;
+    }
+    .toc-list a:hover { color: var(--accent); }
+
+    /* Empty search state */
+    .empty-state {
+      display: none;
+      text-align: center;
+      padding: 42px 20px;
+      background: var(--surface);
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 12px;
+    }
+    .empty-state.visible { display: block; }
+
+    /* Download Section */
+    .download-band {
+      border-top: 2px solid var(--border-strong);
+      background: var(--bg-alt);
+      padding: 46px 0;
+    }
+    .download-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+    .dl-card {
+      background: var(--surface-elev);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 3px 3px 0 var(--shadow-solid);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .dl-card.featured { border-color: var(--accent); }
+    .dl-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .dl-card h3 { font-size: 1.08rem; }
+    .dl-card p { margin: 0; font-size: 0.82rem; color: var(--ink-muted); flex: 1; }
+
+    /* Footer */
+    footer {
+      border-top: 1.5px solid var(--border);
+      padding: 24px 0 32px;
+      font-size: 0.82rem;
+      color: var(--ink-soft);
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 14px; }
+    .footer-links a:hover { color: var(--accent); }
+
+    /* Ctrl+K Search Palette Modal */
+    .palette-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(10, 12, 16, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 11vh;
+    }
+    .palette-backdrop.open { display: flex; }
+    .palette {
+      width: min(620px, calc(100% - 24px));
+      background: var(--surface-elev);
+      border: 2px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: 6px 6px 0 var(--shadow-solid);
+      overflow: hidden;
+    }
+    .palette-input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1.5px solid var(--border);
+    }
+    .palette-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: 'Manrope', sans-serif;
+      font-size: 0.96rem;
+      outline: none;
+    }
+    .palette-results {
+      max-height: 360px;
+      overflow-y: auto;
+      padding: 8px;
+    }
+    .palette-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.86rem;
+      color: var(--ink);
+    }
+    .palette-item:hover { background: var(--accent-soft); }
+    .palette-item small {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--ink-soft);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1140px) {
+      .docs-layout { grid-template-columns: 210px minmax(0, 1fr); }
+      .docs-toc { display: none; }
+      .metrics-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .download-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 900px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+      .search-trigger { min-width: 130px; }
+      .docs-layout { grid-template-columns: 1fr; }
+      .docs-sidebar { position: static; max-height: none; display: flex; flex-wrap: wrap; gap: 6px; }
+      .sidebar-group { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+      .sidebar-group-title { width: 100%; }
+      .card-grid, .card-grid-3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .metrics-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .download-grid { grid-template-columns: 1fr; }
+      .search-trigger kbd { display: none; }
+      .nav-actions .btn-dl-nav { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ======================== STICKY NAVBAR ======================== -->
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="#top" class="brand" aria-label="FrameForge Home">
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="28" height="28" rx="6" fill="#14161A" stroke="#F2A03D" stroke-width="2.2"/>
+          <path d="M9 9H23V13.2H13.6V15.5H20.8V19.2H13.6V23.5H9V9Z" fill="#F2A03D"/>
+          <rect x="21" y="20" width="4" height="3.5" rx="0.8" fill="#38A88A"/>
+        </svg>
+        <span class="brand-wordmark">FRAMEFORGE</span>
+        <span class="version-pill">v1.0.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#overview">Overview</a>
+        <a href="#docs">Docs</a>
+        <a href="#sec-fx">FX &amp; Color</a>
+        <a href="#sec-ai">Offline AI</a>
+        <a href="#sec-shortcuts">Shortcuts</a>
+        <a href="#download">Download</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="search-trigger" id="open-palette" aria-label="Quick search documentation">
+          <span class="search-trigger-left">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            Search docs...
+          </span>
+          <kbd>Ctrl K</kbd>
+        </button>
+
+        <button type="button" class="theme-switch" id="theme-toggle" role="switch" aria-checked="true" aria-label="Toggle light and dark theme" title="Toggle light / dark theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8Z"/></svg>
+          <span class="theme-thumb"></span>
+        </button>
+
+        <a class="btn btn-sm btn-ghost" href="https://github.com/RPQ35/FrameForge" target="_blank" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.21.08 1.85 1.24 1.85 1.24 1.07 1.83 2.81 1.3 3.5.99.11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.17 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.24 2.87.12 3.17.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.82.58A12 12 0 0 0 12 .5Z"/></svg>
+          GitHub
+        </a>
+        <a class="btn btn-sm btn-primary btn-dl-nav" href="https://github.com/RPQ35/FrameForge/releases/download/v1.0.0/FrameForge-Setup-1.0.0-x64.exe" target="_blank" rel="noopener">
+          Download
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================== HERO SECTION ======================== -->
+  <main id="top">
+    <section class="hero" id="overview">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <div class="status-strip">
+              <span class="status-dot" aria-hidden="true"></span>
+              WINDOWS 11 x64 NATIVE · RUST 2021 · OFFLINE-FIRST · NO WATERMARK
+            </div>
+            <h1>
+              Pro Video Editing.<br />
+              <span class="amber">Zero Bloat.</span> All Native.
+            </h1>
+            <p class="hero-lead">
+              <strong>FrameForge</strong> is an offline-first desktop video editor engineered in pure Rust with
+              <strong>egui</strong>, <strong>wgpu + WGSL</strong> GPU compositing, bundled <strong>FFmpeg</strong> subprocess pipes,
+              48 kHz stereo audio with <strong>rubato</strong> pitch shifting, local AI workflows, and unlimited 4K/60 exports — with zero subscriptions or telemetry.
+            </p>
+            <div class="hero-ctas">
+              <a class="btn btn-primary" href="https://github.com/RPQ35/FrameForge/releases/download/v1.0.0/FrameForge-Setup-1.0.0-x64.exe" target="_blank" rel="noopener">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16"/></svg>
+                Download Installer (.exe · 73.5 MB)
+              </a>
+              <a class="btn" href="https://github.com/RPQ35/FrameForge/releases/download/v1.0.0/FrameForge-1.0.0-win64-portable.zip" target="_blank" rel="noopener">
+                Portable ZIP (82.1 MB)
+              </a>
+              <a class="btn btn-ghost" href="https://github.com/RPQ35/FrameForge" target="_blank" rel="noopener">
+                View Source →
+              </a>
+            </div>
+            <div class="hero-meta">
+              <span><strong>OS:</strong> Win 10/11 x64</span>
+              <span><strong>Format:</strong> .ffproj JSON</span>
+              <span><strong>Export:</strong> MP4 · MOV · GIF · WAV · MP3</span>
+            </div>
+          </div>
+
+          <!-- Interactive Studio Mockup -->
+          <div class="studio-window" aria-label="Interactive FrameForge workspace preview">
+            <div class="studio-titlebar">
+              <div class="studio-dots"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+              <span class="studio-title">FrameForge — demo_edit.ffproj</span>
+              <span class="studio-badge">GPU · wgpu</span>
+            </div>
+            <div class="studio-upper">
+              <div class="studio-pane">
+                <div class="pane-head"><span>Media Bin</span><span>3</span></div>
+                <div class="media-chip">
+                  <div class="media-thumb" style="background:linear-gradient(135deg,#B8542A,#2B1810)"></div>
+                  <div class="media-name">gameplay_4k.mp4</div>
+                </div>
+                <div class="media-chip">
+                  <div class="media-thumb" style="background:linear-gradient(135deg,#1F6E5C,#0C2B24)"></div>
+                  <div class="media-name">sfx_hit.wav</div>
+                </div>
+                <div class="media-chip">
+                  <div class="media-thumb" style="background:linear-gradient(135deg,#7451C8,#1C1233)"></div>
+                  <div class="media-name">impact_lut.cube</div>
+                </div>
+              </div>
+
+              <div class="studio-pane">
+                <div class="pane-head"><span>Preview 1920×1080</span><span>30 fps</span></div>
+                <div class="preview-canvas" id="mock-canvas">
+                  <div class="scanlines"></div>
+                  <div class="preview-guides"></div>
+                  <div class="preview-reticle" id="mock-reticle">FRAMEFORGE</div>
+                </div>
+                <div class="preview-controls">
+                  <span class="preview-tc" id="mock-tc">00:00:02:14</span>
+                  <div style="display:flex;gap:4px">
+                    <button type="button" class="preview-btn" id="mock-play">Play</button>
+                    <button type="button" class="preview-btn" id="mock-guides">Guides</button>
+                    <button type="button" class="preview-btn" id="mock-impact">Impact</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="studio-pane">
+                <div class="pane-head"><span>Inspector</span><span>FX</span></div>
+                <div class="insp-row"><span>Scale</span><span>114%</span></div>
+                <div class="insp-bar"><i style="width:74%"></i></div>
+                <div class="insp-row"><span>Contrast</span><span>+0.45</span></div>
+                <div class="insp-bar"><i style="width:68%;background:#5B8CC4"></i></div>
+                <div class="insp-row"><span>Chroma Tol.</span><span>0.32</span></div>
+                <div class="insp-bar"><i style="width:42%;background:#38A88A"></i></div>
+                <div class="insp-row"><span>Audio Gain</span><span>+0.0 dB</span></div>
+                <div class="insp-bar"><i style="width:55%;background:#9B74F7"></i></div>
+              </div>
+            </div>
+
+            <div class="studio-timeline">
+              <div class="tl-ruler"><span>00:00</span><span>00:02</span><span>00:04</span><span>00:06</span><span>00:08</span><span>00:10</span></div>
+              <div class="tl-tracks">
+                <div class="tl-playhead" id="mock-playhead"></div>
+                <div class="tl-track">
+                  <div class="tl-label">J1 Impact</div>
+                  <div class="tl-lane">
+                    <div class="tl-clip c-adj" style="left:40%;width:12%">B&amp;W + Inv</div>
+                    <div class="tl-clip c-adj" style="left:72%;width:9%">Glow</div>
+                  </div>
+                </div>
+                <div class="tl-track">
+                  <div class="tl-label">V1 Video</div>
+                  <div class="tl-lane">
+                    <div class="tl-clip c-vid" style="left:0%;width:94%">gameplay_4k.mp4 — 1080p/30 · H.264</div>
+                  </div>
+                </div>
+                <div class="tl-track">
+                  <div class="tl-label">A1 Audio</div>
+                  <div class="tl-lane">
+                    <div class="tl-clip c-aud" style="left:8%;width:34%">sfx_hit.wav</div>
+                    <div class="tl-clip c-aud" style="left:46%;width:42%">voiceover_48khz.wav</div>
+                  </div>
+                </div>
+                <div class="tl-track">
+                  <div class="tl-label">T1 Text</div>
+                  <div class="tl-lane">
+                    <div class="tl-clip c-txt" style="left:16%;width:24%">Title · SlideUp</div>
+                  </div>
+                </div>
+              </div>
+              <input type="range" min="0" max="100" value="44" class="tl-scrubber" id="mock-scrubber" aria-label="Scrub preview timeline" />
+            </div>
+          </div>
+        </div>
+
+        <div class="metrics-strip">
+          <div class="metric-card"><div class="metric-val">100% Rust</div><div class="metric-lbl">No Electron / WebView2</div></div>
+          <div class="metric-card"><div class="metric-val">34 + 30</div><div class="metric-lbl">Effects &amp; Transitions</div></div>
+          <div class="metric-card"><div class="metric-val">20 LUTs</div><div class="metric-lbl">Built-in 3D .cube Looks</div></div>
+          <div class="metric-card"><div class="metric-val">48 kHz</div><div class="metric-lbl">Stereo + Rubato Pitch</div></div>
+          <div class="metric-card"><div class="metric-val">Offline AI</div><div class="metric-lbl">Captions, Cutout, Track</div></div>
+          <div class="metric-card"><div class="metric-val">4K / 60+</div><div class="metric-lbl">Unlimited Exports</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== SEARCH & CLASSIFICATION BAR ======================== -->
+    <section class="docs-header-band" id="docs">
+      <div class="container search-panel">
+        <div class="search-row">
+          <div class="doc-search-wrap">
+            <svg class="doc-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input type="search" id="doc-search" class="doc-search-input" placeholder="Search documentation, features, effects, shortcuts, CLI commands..." autocomplete="off" />
+            <button type="button" id="clear-search" class="doc-search-clear">Clear</button>
+          </div>
+          <div class="match-badge" id="match-count">Showing <strong>8</strong> / 8 sections</div>
+        </div>
+
+        <div class="filter-pills" id="filter-pills" role="tablist" aria-label="Filter documentation by classification">
+          <button type="button" class="pill active" data-filter="all">All Sections</button>
+          <button type="button" class="pill" data-filter="getting-started"><span class="num">01</span> Getting Started</button>
+          <button type="button" class="pill" data-filter="editing"><span class="num">02</span> Editing</button>
+          <button type="button" class="pill" data-filter="fx"><span class="num">03</span> FX &amp; Color</button>
+          <button type="button" class="pill" data-filter="audio-text"><span class="num">04</span> Audio &amp; Text</button>
+          <button type="button" class="pill" data-filter="ai"><span class="num">05</span> Offline AI</button>
+          <button type="button" class="pill" data-filter="export"><span class="num">06</span> Export</button>
+          <button type="button" class="pill" data-filter="architecture"><span class="num">07</span> Architecture</button>
+          <button type="button" class="pill" data-filter="shortcuts"><span class="num">08</span> Shortcuts</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== 3-COLUMN DOCS WORKBENCH ======================== -->
+    <div class="container docs-layout">
+      <!-- Left Sticky Navigation -->
+      <aside class="docs-sidebar" aria-label="Documentation sections">
+        <div class="sidebar-group">
+          <div class="sidebar-group-title">Classification</div>
+          <a class="sidebar-link active" href="#sec-start"><span class="sidebar-code">01</span> Getting Started</a>
+          <a class="sidebar-link" href="#sec-editing"><span class="sidebar-code">02</span> Timeline &amp; Editing</a>
+          <a class="sidebar-link" href="#sec-fx"><span class="sidebar-code">03</span> Compositor, FX &amp; Color</a>
+          <a class="sidebar-link" href="#sec-audio"><span class="sidebar-code">04</span> Audio, Text &amp; Stickers</a>
+          <a class="sidebar-link" href="#sec-ai"><span class="sidebar-code">05</span> Offline AI &amp; Tracking</a>
+          <a class="sidebar-link" href="#sec-export"><span class="sidebar-code">06</span> Export &amp; Releases</a>
+          <a class="sidebar-link" href="#sec-arch"><span class="sidebar-code">07</span> Architecture &amp; Build</a>
+          <a class="sidebar-link" href="#sec-shortcuts"><span class="sidebar-code">08</span> Keyboard Shortcuts</a>
+        </div>
+        <div class="sidebar-group">
+          <div class="sidebar-group-title">Links</div>
+          <a class="sidebar-link" href="https://github.com/RPQ35/FrameForge" target="_blank" rel="noopener">GitHub Repository ↗</a>
+          <a class="sidebar-link" href="https://github.com/RPQ35/FrameForge/releases/tag/v1.0.0" target="_blank" rel="noopener">v1.0.0 Release ↗</a>
+        </div>
+      </aside>
+
+      <!-- Main Documentation Content -->
+      <div id="docs-content">
+
+        <!-- 01 // GETTING STARTED -->
+        <section class="doc-section" id="sec-start" data-category="getting-started">
+          <div class="section-divider">
+            <div class="divider-meta">
+              <span class="class-badge">01 // GETTING STARTED</span>
+              <span class="class-tag">SETUP &amp; INSTALL</span>
+            </div>
+            <h2>Install FrameForge or Build from Source</h2>
+            <p>Choose the single-file installer for everyday editing, the portable archive for zero-install use, or clone the Rust repo.</p>
+          </div>
+
+          <div class="card-grid">
+            <div class="doc-card">
+              <h3>Windows Installer (.exe) <span class="class-tag">73.55 MB</span></h3>
+              <p>Recommended for Windows 10/11 x64. Installs cleanly with or without administrator rights, bundles <code>ffmpeg.exe</code> &amp; <code>ffprobe.exe</code>, adds Start Menu + Desktop shortcuts, and registers <code>.ffproj</code> double-click association.</p>
+              <p><a class="btn btn-sm btn-primary" href="https://github.com/RPQ35/FrameForge/releases/download/v1.0.0/FrameForge-Setup-1.0.0-x64.exe" target="_blank" rel="noopener">Download Setup.exe</a></p>
+            </div>
+            <div class="doc-card">
+              <h3>Portable Archive (.zip) <span class="class-tag">82.11 MB</span></h3>
+              <p>Extract anywhere and run <code>FrameForge.exe</code> immediately. All bundled fonts, icons, 20 LUTs, 22 SVG stickers, and FFmpeg binaries resolve automatically relative to the executable directory.</p>
+              <p><a class="btn btn-sm" href="https://github.com/RPQ35/FrameForge/releases/download/v1.0.0/FrameForge-1.0.0-win64-portable.zip" target="_blank" rel="noopener">Download Portable .zip</a></p>
+            </div>
+          </div>
+
+          <div class="callout">
+            <strong>SmartScreen Note:</strong> Because the community installer is not code-signed with a paid certificate, Windows may show <em>“Windows protected your PC”</em> on first launch. Click <strong>More info → Run anyway</strong>.
+          </div>
+
+          <div class="code-block">
+            <div class="code-head">
+              <span>PowerShell — Clone &amp; Build from Source</span>
+              <button type="button" class="copy-btn" data-copy="git clone https://github.com/RPQ35/FrameForge.git&#10;cd FrameForge&#10;cargo build --release&#10;# Or package Installer + Portable ZIP:&#10;powershell -ExecutionPolicy Bypass -File build.ps1">Copy</button>
+            </div>
+            <pre><code>git clone https://github.com/RPQ35/FrameForge.git
+cd FrameForge
+cargo build --release
+# Or package Installer + Portable ZIP:
+powershell -ExecutionPolicy Bypass -File build.ps1</code></pre>
+          </div>
+        </section>
+
+        <!-- 02 // TIMELINE & EDITING -->
+        <section class="doc-section" id="sec-editing" data-category="editing">
+          <div class="section-divider">
+            <div class="divider-meta">
+              <span class="class-badge">02 // TIMELINE &amp; EDITING</span>
+              <span class="class-tag">NLE WORKFLOW</span>
+            </div>
+            <h2>Unlimited Multi-Track Timeline &amp; Precision Tools</h2>
+            <p>Integer-microsecond timing eliminates floating-point drift across every frame rate from 1 fps to 120 fps.</p>
+          </div>
+
+          <div class="card-grid card-grid-3">
+            <div class="doc-card">
+              <h3>Track Types</h3>
+              <ul>
+                <li><strong>Video</strong> (thumbnails + transforms)</li>
+                <li><strong>Audio</strong> (waveform peaks + gain)</li>
+                <li><strong>Text</strong> (styled title blocks)</li>
+                <li><strong>Sticker</strong> (SVG &amp; animated GIF)</li>
+                <li><strong>Adjustment</strong> (FX over stack below)</li>
+              </ul>
+            </div>
+            <div class="doc-card">
+              <h3>Edit Tools</h3>
+              <ul>
+                <li><kbd>V</kbd> <strong>Select</strong> — move &amp; edge-trim</li>
+                <li><kbd>B</kbd> <strong>Blade</strong> — click to split clips</li>
+                <li><kbd>Y</kbd> <strong>Slip</strong> — shift source in/out</li>
+                <li><kbd>U</kbd> <strong>Slide</strong> — slide between neighbors</li>
+                <li><kbd>Z</kbd> <strong>Zoom</strong> — click in, Alt+click out</li>
+              </ul>
+            </div>
+            <div class="doc-card">
+              <h3>Track Controls</h3>
+              <ul>
+                <li><strong>M / S / L / H</strong> toggle chips</li>
+                <li>Draggable <strong>dB</strong> volume value</li>
+                <li><strong>Magnetic snapping</strong> (<kbd>N</kbd>)</li>
+                <li><strong>Right-click</strong> context menus</li>
+                <li><strong>200-step</strong> Undo/Redo stack</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="doc-card">
+            <h3>Full Context Menus &amp; Media Browser</h3>
+            <p>Right-click any clip to Split, Ripple Delete (<kbd>Del</kbd>), Lift Delete (<kbd>Alt+Del</kbd>), Duplicate (<kbd>Ctrl+D</kbd>), Copy/Paste, set Speed (Constant, Curve, Freeze Frame, Reverse), Replace Media, Detach Audio, or bookmark Favorites. The Media Browser features Grid &amp; List views with <code>FAV</code> / <code>PROXY</code> / <code>MISSING</code> badges, contact-sheet hover scrubbing, and a pinned import/sort/filter toolbar.</p>
+          </div>
+        </section>
+
+        <!-- 03 // COMPOSITOR, FX & COLOR -->
+        <section class="doc-section" id="sec-fx" data-category="fx">
+          <div class="section-divider">
+            <div class="divider-meta">
+              <span class="class-badge">03 // COMPOSITOR, FX &amp; COLOR</span>
+              <span class="class-tag">GPU · WGSL</span>
+            </div>
+            <h2>Hardware wgpu Compositor, Effects &amp; Color Grading</h2>
+            <p>Every frame runs through a unified <code>Compositor</code> trait with hardware GPU shaders and a safe SIMD Rust CPU fallback.</p>
+          </div>
+
+          <div class="card-grid">
+            <div class="doc-card">
+              <h3>34 Effects &amp; 30 Transitions</h3>
+              <ul>
+                <li>Glitch, Datamosh, Chromatic Aberration, VHS, Old Film</li>
+                <li>Gaussian / Box / Motion / Zoom Blur &amp; Tilt Shift</li>
+                <li>Glow, Bloom, Dreamy, Sharpen, Emboss, Edge Detect</li>
+                <li>Kaleidoscope, Mirror, Wave, Ripple, Fisheye, Pixelate</li>
+                <li>High-contrast B&amp;W, Posterize, Invert, Halftone, Strobe</li>
+              </ul>
+            </div>
+            <div class="doc-card">
+              <h3>Color Pipeline &amp; 3D LUTs</h3>
+              <ul>
+                <li>Primary grading: Exposure, Contrast, Saturation, Temperature, Tint, Highlights/Shadows, Vignette</li>
+                <li><strong>32 color filter presets</strong> &amp; <strong>20 bundled .cube 3D LUTs</strong></li>
+                <li>8-band HSL tuning &amp; live RGBA histogram</li>
+                <li><strong>YCbCr Chroma Key</strong> with preview pixel eyedropper</li>
+                <li>Rectangle, Ellipse, Linear &amp; Radial featherable masks</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="doc-card">
+            <h3>Keyframe Animation &amp; Blend Modes</h3>
+            <p>Animate Position, Scale, Rotation, Opacity, Volume, Speed, and effect parameters using <code>Linear</code>, <code>EaseIn</code>, <code>EaseOut</code>, <code>EaseInOut</code>, <code>Hold</code>, or custom <code>CubicBezier</code> curves across 10 blend modes (<code>Normal</code>, <code>Multiply</code>, <code>Screen</code>, <code>Overlay</code>, <code>SoftLight</code>, <code>HardLight</code>, <code>Lighten</code>, <code>Darken</code>, <code>Add</code>, <code>Difference</code>).</p>
+          </div>
+        </section>
+
+        <!-- 04 // AUDIO, TEXT & STICKERS -->
+        <section class="doc-section" id="sec-audio" data-category="audio-text">
+          <div class="section-divider">
+            <div class="divider-meta">
+              <span class="class-badge">04 // AUDIO, TEXT &amp; STICKERS</span>
+              <span class="class-tag">48 KHZ · TYPOGRAPHY</span>
+            </div>
+            <h2>Stereo Audio Suite, Typography Engine &amp; Vector Stickers</h2>
+            <p>Low-latency <code>cpal</code> output, sinc-resampled speed curves, pure-Rust <code>ab_glyph</code> text layout, and original SVG assets.</p>
+          </div>
+
+          <div class="card-grid card-grid-3">
+            <div class="doc-card">
+              <h3>Audio Suite</h3>
+              <ul>
+                <li>48 kHz f32 stereo internal mix</li>
+                <li><code>rubato</code> pitch-preserved speed curves</li>
+                <li>3-band EQ, spectral denoise, reverb</li>
+                <li>Voiceover mic capture + live meter</li>
+                <li>Beat marker detection &amp; extraction</li>
+              </ul>
+            </div>
+            <div class="doc-card">
+              <h3>Text &amp; Captions</h3>
+              <ul>
+                <li>Bundled <code>Manrope</code>, <code>Bebas Neue</code>, <code>Noto Sans</code></li>
+                <li>32 title presets + per-block styling</li>
+                <li>Strokes, shadows, gradients, rounded pills</li>
+                <li>9 animations (Fade, Typewriter, Pop, Glitch...)</li>
+                <li>SRT / ASS import &amp; export + Windows SAPI TTS</li>
+              </ul>
+            </div>
+            <div class="doc-card">
+              <h3>Stickers &amp; GIFs</h3>
+              <ul>
+                <li>22 original bundled SVG vector stickers</li>
+                <li>In-process SVG primitive &amp; path rasterizer</li>
+                <li>Import custom PNG / WebP / GIF assets</li>
+                <li>Multi-frame animated GIF timeline sync</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 05 // OFFLINE AI & TRACKING -->
+        <section class="doc-section" id="sec-ai" data-category="ai">
+          <div class="section-divider">
+            <div class="divider-meta">
+              <span class="class-badge">05 // OFFLINE AI &amp; TRACKING</span>
+              <span class="class-tag">100% LOCAL</span>
+            </div>
+            <h2>Privacy-First Local AI &amp; Motion Workflows</h2>
+            <p>No cloud uploads, no accounts, and graceful offline fallbacks when optional models are not yet downloaded.</p>
+          </div>
+
+          <div class="card-grid">
+            <div class="doc-card">
+              <h3>Auto Captions (Whisper)</h3>
+              <p>Extracts 16 kHz mono WAV via FFmpeg and parses <code>whisper-cli.exe</code> JSON segments using <code>ggml-base.en.bin</code> stored in <code>%LOCALAPPDATA%\FrameForge\models</code>. Includes an in-app download progress dialog and automatic energy-VAD fallback.</p>
+            </div>
+            <div class="doc-card">
+              <h3>Background Cutout &amp; Brush Refine</h3>
+              <p>Foreground matting with edge decontamination, feathering, matte preview mode, and persistent manual brush refinement masks saved under <code>%LOCALAPPDATA%\FrameForge\cache\masks\</code>.</p>
+            </div>
+            <div class="doc-card">
+              <h3>Motion Tracking (MAD)</h3>
+              <p>Template matching at 320×180 tracks moving subjects across frames and bakes normalized <code>Transform</code> keyframes you can attach directly to overlays, text callouts, or stickers.</p>
+            </div>
+            <div class="doc-card">
+              <h3>Stabilization &amp; Auto Reframe</h3>
+              <p>Two-pass FFmpeg <code>vidstabdetect</code> / <code>vidstabtransform</code> stabilization with configurable smoothness (soft-disabled cleanly if an external FFmpeg lacks <code>libvidstab</code>) plus 9:16 / 1:1 Auto Reframe.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 06 // EXPORT & RELEASES -->
+        <section class="doc-section" id="sec-export" data-category="export">
+          <div class="section-divider">
+            <div class="divider-meta">
+              <span class="class-badge">06 // EXPORT &amp; RELEASES</span>
+              <span class="class-tag">STREAMING PIPELINE</span>
+            </div>
+            <h2>Unlimited Streaming Export &amp; Hardware Acceleration</h2>
+            <p>Frames stream directly over stdin pipes to FFmpeg so even hour-long 4K timelines never exhaust system RAM.</p>
+          </div>
+
+          <div class="card-grid">
+            <div class="doc-card">
+              <h3>Formats &amp; Codecs</h3>
+              <ul>
+                <li>Containers: <strong>MP4</strong>, <strong>MOV</strong>, <strong>GIF</strong>, <strong>WAV</strong>, <strong>MP3</strong></li>
+                <li>Video codecs: <strong>H.264</strong>, <strong>H.265</strong>, <strong>ProRes</strong>, <strong>VP9</strong></li>
+                <li>Audio codecs: <strong>AAC</strong>, <strong>MP3</strong>, <strong>PCM</strong></li>
+                <li>Two-pass <code>palettegen</code> / <code>paletteuse</code> GIF export</li>
+              </ul>
+            </div>
+            <div class="doc-card">
+              <h3>Speed &amp; Reliability</h3>
+              <ul>
+                <li>Hardware autodetect: <strong>NVENC</strong>, <strong>AMF</strong>, <strong>QSV</strong></li>
+                <li>Automatic runtime fallback to <code>libx264</code> if driver unavailable</li>
+                <li><strong>Batch Export Queue</strong> with ETA &amp; clean cancel cleanup</li>
+                <li>Zero watermarks, zero length caps, zero resolution paywalls</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 07 // ARCHITECTURE & BUILD -->
+        <section class="doc-section" id="sec-arch" data-category="architecture">
+          <div class="section-divider">
+            <div class="divider-meta">
+              <span class="class-badge">07 // ARCHITECTURE &amp; BUILD</span>
+              <span class="class-tag">INTERNALS</span>
+            </div>
+            <h2>Module Tree, Persistence &amp; FFmpeg Discovery</h2>
+            <p>Process-isolated media decoding and versioned JSON projects ensure rock-solid stability across long editing sessions.</p>
+          </div>
+
+          <div class="code-block">
+            <div class="code-head">
+              <span>src/ — Module Architecture</span>
+              <button type="button" class="copy-btn" data-copy="src/&#10;  main.rs       Entry, viewport clamp, CLI --self-test &amp; .ffproj launch, panic hook&#10;  app.rs        AppState, panel IDs, command dispatch, 200-step undo/redo&#10;  project/      .ffproj schema, versioning, 60s autosave &amp; crash recovery&#10;  media/        ffprobe JSON, thumbnails, 540p proxies, 20GB LRU MediaCache&#10;  playback/     J-K-L shuttle, rawvideo pipe pool, cpal + rubato audio&#10;  render/       Compositor trait, GpuCompositor (wgpu/WGSL), CpuCompositor, LUTs&#10;  effects/      34 video effects, 30 transitions, audio FX &amp; speed curves&#10;  timeline/     Ruler, track headers, clips, snapping, right-click menus&#10;  text/         ab_glyph text blocks, SRT/ASS captions, Windows SAPI TTS&#10;  stickers/     22 bundled SVG stickers + animated GIF playback&#10;  ai/           Whisper captions, cutout matting, MAD tracker, VidStab&#10;  export/       Streaming encoder pipe, HW autodetect, 2-pass GIF, batch queue&#10;  record/       cpal microphone voiceover capture + live peak meter&#10;  ui/           Panels, theme tokens, non-blocking toasts, shortcuts overlay">Copy</button>
+            </div>
+            <pre><code>src/
+  main.rs       Entry, viewport clamp, CLI --self-test &amp; .ffproj launch, panic hook
+  app.rs        AppState, panel IDs, command dispatch, 200-step undo/redo
+  project/      .ffproj schema, versioning, 60s autosave &amp; crash recovery
+  media/        ffprobe JSON, thumbnails, 540p proxies, 20GB LRU MediaCache
+  playback/     J-K-L shuttle, rawvideo pipe pool, cpal + rubato audio
+  render/       Compositor trait, GpuCompositor (wgpu/WGSL), CpuCompositor, LUTs
+  effects/      34 video effects, 30 transitions, audio FX &amp; speed curves
+  timeline/     Ruler, track headers, clips, snapping, right-click menus
+  text/         ab_glyph text blocks, SRT/ASS captions, Windows SAPI TTS
+  stickers/     22 bundled SVG stickers + animated GIF playback
+  ai/           Whisper captions, cutout matting, MAD tracker, VidStab
+  export/       Streaming encoder pipe, HW autodetect, 2-pass GIF, batch queue
+  record/       cpal microphone voiceover capture + live peak meter
+  ui/           Panels, theme tokens, non-blocking toasts, shortcuts overlay</code></pre>
+          </div>
+
+          <div class="callout emerald">
+            <strong>Data Locations:</strong> Settings &amp; autosave live in <code>%LOCALAPPDATA%\FrameForge\</code>, media cache &amp; proxies in <code>%LOCALAPPDATA%\FrameForge\cache\</code> (20 GB LRU cap), and crash logs in <code>crash.log</code>. Original user media is never mutated.
+          </div>
+        </section>
+
+        <!-- 08 // KEYBOARD SHORTCUTS -->
+        <section class="doc-section" id="sec-shortcuts" data-category="shortcuts">
+          <div class="section-divider">
+            <div class="divider-meta">
+              <span class="class-badge">08 // KEYBOARD SHORTCUTS</span>
+              <span class="class-tag">CUSTOMIZABLE</span>
+            </div>
+            <h2>Complete Keyboard Shortcuts Reference</h2>
+            <p>Press <kbd>?</kbd> or <kbd>F1</kbd> anytime inside FrameForge, or remap 21 single-key bindings in <strong>Edit → Preferences</strong>.</p>
+          </div>
+
+          <div class="table-wrap">
+            <table id="shortcuts-table">
+              <thead>
+                <tr>
+                  <th>Group</th>
+                  <th>Shortcut</th>
+                  <th>Action</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Playback</td><td><kbd>Space</kbd></td><td><strong>Play / Pause</strong></td><td>Toggle real-time timeline playback</td></tr>
+                <tr><td>Playback</td><td><kbd>J</kbd> / <kbd>K</kbd> / <kbd>L</kbd></td><td><strong>Shuttle</strong></td><td>Reverse / pause / forward shuttle (0.5× to 4×)</td></tr>
+                <tr><td>Playback</td><td><kbd>←</kbd> / <kbd>→</kbd></td><td><strong>Frame Step</strong></td><td>Step 1 frame backward or forward</td></tr>
+                <tr><td>Playback</td><td><kbd>Shift</kbd> + <kbd>←</kbd> / <kbd>→</kbd></td><td><strong>Jump 10 Frames</strong></td><td>Step 10 frames backward or forward</td></tr>
+                <tr><td>Playback</td><td><kbd>Home</kbd> / <kbd>End</kbd></td><td><strong>Timeline Bounds</strong></td><td>Jump to start or end of timeline</td></tr>
+                <tr><td>Playback</td><td><kbd>I</kbd> / <kbd>O</kbd></td><td><strong>Mark In / Out</strong></td><td>Set work area in and out points</td></tr>
+                <tr><td>Playback</td><td><kbd>F</kbd></td><td><strong>Fullscreen</strong></td><td>Toggle borderless fullscreen preview</td></tr>
+                <tr><td>Playback</td><td><kbd>G</kbd></td><td><strong>Safe Guides</strong></td><td>Toggle safe action / title overlay guides</td></tr>
+                <tr><td>Tools</td><td><kbd>V</kbd> / <kbd>B</kbd> / <kbd>Y</kbd> / <kbd>U</kbd> / <kbd>Z</kbd></td><td><strong>Edit Tools</strong></td><td>Select, Blade, Slip, Slide, and Zoom tools</td></tr>
+                <tr><td>Tools</td><td><kbd>N</kbd></td><td><strong>Snapping</strong></td><td>Toggle magnetic snapping (hold <kbd>Shift</kbd> to bypass)</td></tr>
+                <tr><td>Tools</td><td><kbd>1</kbd> .. <kbd>8</kbd></td><td><strong>Browser Tabs</strong></td><td>Switch Media, Audio, Text, Stickers, Effects, Transitions, Filters, LUTs</td></tr>
+                <tr><td>Tools</td><td><kbd>9</kbd></td><td><strong>Color Tab</strong></td><td>Focus Inspector Color Grading panel</td></tr>
+                <tr><td>Editing</td><td><kbd>S</kbd></td><td><strong>Split</strong></td><td>Split selected clip (or top clip) at playhead</td></tr>
+                <tr><td>Editing</td><td><kbd>Del</kbd></td><td><strong>Ripple Delete</strong></td><td>Delete clip and close gap</td></tr>
+                <tr><td>Editing</td><td><kbd>Alt</kbd> + <kbd>Del</kbd></td><td><strong>Lift Delete</strong></td><td>Delete clip and leave gap</td></tr>
+                <tr><td>Editing</td><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td><strong>Duplicate</strong></td><td>Duplicate selected clip at playhead</td></tr>
+                <tr><td>Editing</td><td><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>V</kbd> / <kbd>A</kbd></td><td><strong>Clipboard / All</strong></td><td>Copy, paste, or select all timeline clips</td></tr>
+                <tr><td>Editing</td><td><kbd>[</kbd> / <kbd>]</kbd></td><td><strong>Trim to Playhead</strong></td><td>Trim clip start or end to playhead</td></tr>
+                <tr><td>Editing</td><td><kbd>M</kbd></td><td><strong>Marker</strong></td><td>Add marker at playhead (<kbd>Shift+M</kbd> next, <kbd>Ctrl+Shift+M</kbd> prev)</td></tr>
+                <tr><td>Navigation</td><td><kbd>=</kbd> / <kbd>-</kbd></td><td><strong>Zoom Timeline</strong></td><td>Zoom timeline in or out (also <kbd>Ctrl+Wheel</kbd>)</td></tr>
+                <tr><td>Navigation</td><td><kbd>Shift</kbd> + <kbd>Z</kbd></td><td><strong>Fit Project</strong></td><td>Zoom timeline to show entire project</td></tr>
+                <tr><td>Project</td><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd></td><td><strong>Project Files</strong></td><td>New, open, or save <code>.ffproj</code> project</td></tr>
+                <tr><td>Project</td><td><kbd>Ctrl</kbd> + <kbd>I</kbd> / <kbd>E</kbd></td><td><strong>Import / Export</strong></td><td>Import media assets or open Export dialog</td></tr>
+                <tr><td>Project</td><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></td><td><strong>Undo / Redo</strong></td><td>Undo or redo up to 200 edits</td></tr>
+                <tr><td>General</td><td><kbd>?</kbd> / <kbd>F1</kbd></td><td><strong>Shortcuts Sheet</strong></td><td>Open searchable cheat-sheet overlay</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="empty-state" id="empty-state">
+          <h3>No matching documentation found</h3>
+          <p style="color:var(--ink-muted)">Try searching for <code>lut</code>, <code>chroma</code>, <code>whisper</code>, <code>export</code>, or <code>shortcut</code>.</p>
+          <button type="button" class="btn btn-sm btn-primary" id="reset-filters">Reset Search &amp; Filters</button>
+        </div>
+      </div>
+
+      <!-- Right Sticky TOC + Quick Downloads -->
+      <aside class="docs-toc" aria-label="On this page">
+        <div class="toc-card">
+          <div class="toc-title">On This Page</div>
+          <div class="toc-list">
+            <a href="#sec-start">01 · Install &amp; Build</a>
+            <a href="#sec-editing">02 · Timeline &amp; Tools</a>
+            <a href="#sec-fx">03 · FX, LUTs &amp; Keying</a>
+            <a href="#sec-audio">04 · Audio, Text &amp; Stickers</a>
+            <a href="#sec-ai">05 · Offline AI Suite</a>
+            <a href="#sec-export">06 · Export &amp; Codecs</a>
+            <a href="#sec-arch">07 · Architecture</a>
+            <a href="#sec-shortcuts">08 · Shortcuts Table</a>
+          </div>
+        </div>
+        <div class="toc-card">
+          <div class="toc-title">Direct Links</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <a class="btn btn-sm btn-primary" href="https://github.com/RPQ35/FrameForge/releases/download/v1.0.0/FrameForge-Setup-1.0.0-x64.exe" target="_blank" rel="noopener">Installer (.exe)</a>
+            <a class="btn btn-sm" href="https://github.com/RPQ35/FrameForge/releases/download/v1.0.0/FrameForge-1.0.0-win64-portable.zip" target="_blank" rel="noopener">Portable (.zip)</a>
+            <a class="btn btn-sm btn-ghost" href="https://github.com/RPQ35/FrameForge" target="_blank" rel="noopener">GitHub Repo ↗</a>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- ======================== DOWNLOAD BAND ======================== -->
+    <section class="download-band" id="download">
+      <div class="container">
+        <div class="section-divider" style="margin-bottom:0">
+          <div class="divider-meta">
+            <span class="class-badge">GET FRAMEFORGE v1.0.0</span>
+            <span class="class-tag">WINDOWS 10 / 11 x64</span>
+          </div>
+          <h2>Download &amp; Source Access</h2>
+          <p>Everything is unlocked, offline-capable, and free of watermarks or accounts.</p>
+        </div>
+
+        <div class="download-grid">
+          <div class="dl-card featured">
+            <span class="dl-tag">Recommended</span>
+            <h3>Windows Installer</h3>
+            <p><code>FrameForge-Setup-1.0.0-x64.exe</code> (73.55 MB) — Start Menu &amp; Desktop shortcuts, <code>.ffproj</code> association, uninstaller.</p>
+            <a class="btn btn-primary btn-sm" href="https://github.com/RPQ35/FrameForge/releases/download/v1.0.0/FrameForge-Setup-1.0.0-x64.exe" target="_blank" rel="noopener">Download Installer</a>
+          </div>
+          <div class="dl-card">
+            <span class="dl-tag">No Install</span>
+            <h3>Portable ZIP</h3>
+            <p><code>FrameForge-1.0.0-win64-portable.zip</code> (82.11 MB) — extract anywhere and launch <code>FrameForge.exe</code> directly.</p>
+            <a class="btn btn-sm" href="https://github.com/RPQ35/FrameForge/releases/download/v1.0.0/FrameForge-1.0.0-win64-portable.zip" target="_blank" rel="noopener">Download Portable</a>
+          </div>
+          <div class="dl-card">
+            <span class="dl-tag">Changelog &amp; Tags</span>
+            <h3>GitHub Releases</h3>
+            <p>Browse all release builds, SHA assets, and future updates published from the repository.</p>
+            <a class="btn btn-sm" href="https://github.com/RPQ35/FrameForge/releases" target="_blank" rel="noopener">All Releases ↗</a>
+          </div>
+          <div class="dl-card">
+            <span class="dl-tag">Open Source</span>
+            <h3>GitHub Repository</h3>
+            <p>Explore the Rust codebase, shaders, build scripts, and issue tracker at <code>RPQ35/FrameForge</code>.</p>
+            <a class="btn btn-emerald btn-sm" href="https://github.com/RPQ35/FrameForge" target="_blank" rel="noopener">Open GitHub ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span><strong>FRAMEFORGE v1.0.0</strong> · Native Windows 11 x64 Video Editor · Built in Rust</span>
+      <div class="footer-links">
+        <a href="#overview">Overview</a>
+        <a href="#docs">Documentation</a>
+        <a href="#sec-shortcuts">Shortcuts</a>
+        <a href="https://github.com/RPQ35/FrameForge/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/RPQ35/FrameForge" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ======================== CTRL+K SEARCH MODAL ======================== -->
+  <div class="palette-backdrop" id="palette-backdrop" role="dialog" aria-modal="true" aria-label="Quick documentation search">
+    <div class="palette">
+      <div class="palette-input-row">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" class="palette-input" id="palette-input" placeholder="Jump to section, effect, shortcut, or download..." />
+        <kbd>Esc</kbd>
+      </div>
+      <div class="palette-results" id="palette-results"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* ---------------- Theme Switch (Light / Dark) ---------------- */
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('theme-toggle');
+      function applyTheme(t) {
+        root.setAttribute('data-theme', t);
+        themeBtn.setAttribute('aria-checked', t === 'dark' ? 'true' : 'false');
+        try { localStorage.setItem('ff-theme', t); } catch (e) {}
+      }
+      applyTheme(root.getAttribute('data-theme') || 'dark');
+      themeBtn.addEventListener('click', function () {
+        applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      });
+
+      /* ---------------- Interactive Hero Studio Mockup ---------------- */
+      const mockCanvas = document.getElementById('mock-canvas');
+      const mockReticle = document.getElementById('mock-reticle');
+      const mockTc = document.getElementById('mock-tc');
+      const mockPlayhead = document.getElementById('mock-playhead');
+      const mockScrubber = document.getElementById('mock-scrubber');
+      const mockPlay = document.getElementById('mock-play');
+      const mockGuides = document.getElementById('mock-guides');
+      const mockImpact = document.getElementById('mock-impact');
+      let playing = false;
+      let forceImpact = false;
+      let timer = null;
+
+      function updateScrub(pct) {
+        const clamped = Math.max(0, Math.min(100, pct));
+        mockScrubber.value = clamped;
+        const laneArea = mockPlayhead.parentElement.clientWidth - 72;
+        mockPlayhead.style.left = (72 + (laneArea * clamped) / 100) + 'px';
+        const sec = (clamped / 100) * 10;
+        const s = Math.floor(sec);
+        const f = Math.floor((sec - s) * 30);
+        mockTc.textContent = '00:00:' + String(s).padStart(2, '0') + ':' + String(f).padStart(2, '0');
+        const inImpact = forceImpact || (clamped >= 40 && clamped <= 52);
+        mockCanvas.classList.toggle('impact-active', inImpact);
+        mockReticle.textContent = inImpact ? 'IMPACT!' : 'FRAMEFORGE';
+      }
+      mockScrubber.addEventListener('input', function () { updateScrub(Number(this.value)); });
+      window.addEventListener('resize', function () { updateScrub(Number(mockScrubber.value)); });
+      mockGuides.addEventListener('click', function () {
+        this.classList.toggle('active');
+        mockCanvas.classList.toggle('show-guides');
+      });
+      mockImpact.addEventListener('click', function () {
+        forceImpact = !forceImpact;
+        this.classList.toggle('active', forceImpact);
+        updateScrub(Number(mockScrubber.value));
+      });
+      mockPlay.addEventListener('click', function () {
+        playing = !playing;
+        this.textContent = playing ? 'Pause' : 'Play';
+        this.classList.toggle('active', playing);
+        if (playing) {
+          timer = setInterval(function () {
+            const next = (Number(mockScrubber.value) + 1.2) % 100;
+            updateScrub(next);
+          }, 50);
+        } else {
+          clearInterval(timer);
+        }
+      });
+      requestAnimationFrame(function () { updateScrub(44); });
+
+      /* ---------------- Copy Code Buttons ---------------- */
+      document.querySelectorAll('.copy-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const text = btn.getAttribute('data-copy') || '';
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+              const old = btn.textContent;
+              btn.textContent = 'Copied!';
+              setTimeout(function () { btn.textContent = old; }, 1400);
+            }).catch(function () {});
+          }
+        });
+      });
+
+      /* ---------------- Live Docs Search & Classification Filters ---------------- */
+      const searchInput = document.getElementById('doc-search');
+      const clearBtn = document.getElementById('clear-search');
+      const matchBadge = document.getElementById('match-count');
+      const emptyState = document.getElementById('empty-state');
+      const resetBtn = document.getElementById('reset-filters');
+      const pills = Array.from(document.querySelectorAll('#filter-pills .pill'));
+      const sections = Array.from(document.querySelectorAll('.doc-section'));
+      const shortcutRows = Array.from(document.querySelectorAll('#shortcuts-table tbody tr'));
+      let activeFilter = 'all';
+
+      function filterDocs() {
+        const q = searchInput.value.trim().toLowerCase();
+        clearBtn.classList.toggle('visible', q.length > 0);
+        let visibleSections = 0;
+
+        sections.forEach(function (sec) {
+          const cat = sec.getAttribute('data-category');
+          const matchesCat = activeFilter === 'all' || activeFilter === cat;
+          let matchesQuery = true;
+
+          if (q.length > 0) {
+            if (cat === 'shortcuts') {
+              let rowMatches = 0;
+              shortcutRows.forEach(function (row) {
+                const hit = row.textContent.toLowerCase().includes(q);
+                row.classList.toggle('is-hidden', !hit);
+                if (hit) rowMatches++;
+              });
+              matchesQuery = rowMatches > 0 || sec.querySelector('.section-divider').textContent.toLowerCase().includes(q);
+            } else {
+              matchesQuery = sec.textContent.toLowerCase().includes(q);
+            }
+          } else if (cat === 'shortcuts') {
+            shortcutRows.forEach(function (row) { row.classList.remove('is-hidden'); });
+          }
+
+          const show = matchesCat && matchesQuery;
+          sec.classList.toggle('is-hidden', !show);
+          if (show) visibleSections++;
+        });
+
+        matchBadge.innerHTML = 'Showing <strong>' + visibleSections + '</strong> / ' + sections.length + ' sections';
+        emptyState.classList.toggle('visible', visibleSections === 0);
+      }
+
+      searchInput.addEventListener('input', filterDocs);
+      clearBtn.addEventListener('click', function () {
+        searchInput.value = '';
+        filterDocs();
+        searchInput.focus();
+      });
+      resetBtn.addEventListener('click', function () {
+        searchInput.value = '';
+        activeFilter = 'all';
+        pills.forEach(function (p) { p.classList.toggle('active', p.getAttribute('data-filter') === 'all'); });
+        filterDocs();
+      });
+      pills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          activeFilter = pill.getAttribute('data-filter');
+          pills.forEach(function (p) { p.classList.toggle('active', p === pill); });
+          filterDocs();
+        });
+      });
+
+      /* ---------------- Active Sidebar Highlight on Scroll ---------------- */
+      const sidebarLinks = Array.from(document.querySelectorAll('.docs-sidebar .sidebar-link[href^="#"]'));
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              const id = '#' + entry.target.id;
+              sidebarLinks.forEach(function (lnk) {
+                lnk.classList.toggle('active', lnk.getAttribute('href') === id);
+              });
+            }
+          });
+        }, { rootMargin: '-20% 0px -68% 0px' });
+        sections.forEach(function (sec) { observer.observe(sec); });
+      }
+
+      /* ---------------- Ctrl+K Command Palette Search ---------------- */
+      const backdrop = document.getElementById('palette-backdrop');
+      const openPalette = document.getElementById('open-palette');
+      const palInput = document.getElementById('palette-input');
+      const palResults = document.getElementById('palette-results');
+
+      const indexItems = [
+        { title: '01 · Install FrameForge (.exe / .zip)', meta: 'Getting Started', href: '#sec-start' },
+        { title: '02 · Multi-Track Timeline & Tools', meta: 'Editing', href: '#sec-editing' },
+        { title: '03 · GPU Compositor, 34 FX & 20 LUTs', meta: 'FX & Color', href: '#sec-fx' },
+        { title: '03 · YCbCr Chroma Key & Masks', meta: 'FX & Color', href: '#sec-fx' },
+        { title: '04 · Audio Suite, 48 kHz & Rubato Pitch', meta: 'Audio & Text', href: '#sec-audio' },
+        { title: '04 · Typography, Captions & 22 Stickers', meta: 'Audio & Text', href: '#sec-audio' },
+        { title: '05 · Whisper Auto Captions & Matting', meta: 'Offline AI', href: '#sec-ai' },
+        { title: '05 · Motion Tracking & VidStab', meta: 'Offline AI', href: '#sec-ai' },
+        { title: '06 · Streaming Export (NVENC / AMF / QSV)', meta: 'Export', href: '#sec-export' },
+        { title: '07 · Rust Module Tree & .ffproj Format', meta: 'Architecture', href: '#sec-arch' },
+        { title: '08 · Complete Keyboard Shortcuts Table', meta: 'Shortcuts', href: '#sec-shortcuts' },
+        { title: 'Download FrameForge-Setup-1.0.0-x64.exe', meta: '73.55 MB', href: 'https://github.com/RPQ35/FrameForge/releases/download/v1.0.0/FrameForge-Setup-1.0.0-x64.exe', ext: true },
+        { title: 'Download Portable ZIP (win64)', meta: '82.11 MB', href: 'https://github.com/RPQ35/FrameForge/releases/download/v1.0.0/FrameForge-1.0.0-win64-portable.zip', ext: true },
+        { title: 'Open GitHub Repository (RPQ35/FrameForge)', meta: 'External', href: 'https://github.com/RPQ35/FrameForge', ext: true }
+      ];
+
+      function renderPalette(q) {
+        const query = (q || '').trim().toLowerCase();
+        const hits = indexItems.filter(function (it) {
+          return !query || it.title.toLowerCase().includes(query) || it.meta.toLowerCase().includes(query);
+        });
+        palResults.innerHTML = hits.length
+          ? hits.map(function (it) {
+              const target = it.ext ? ' target="_blank" rel="noopener"' : '';
+              return '<a class="palette-item" href="' + it.href + '"' + target + '><span>' + it.title + '</span><small>' + it.meta + '</small></a>';
+            }).join('')
+          : '<div style="padding:14px;text-align:center;color:var(--ink-soft);font-size:0.84rem">No quick matches — press Enter to filter the full docs.</div>';
+        palResults.querySelectorAll('a[href^="#"]').forEach(function (a) {
+          a.addEventListener('click', function () {
+            closePaletteModal();
+            searchInput.value = '';
+            activeFilter = 'all';
+            pills.forEach(function (p) { p.classList.toggle('active', p.getAttribute('data-filter') === 'all'); });
+            filterDocs();
+          });
+        });
+      }
+
+      function openPaletteModal() {
+        backdrop.classList.add('open');
+        palInput.value = '';
+        renderPalette('');
+        setTimeout(function () { palInput.focus(); }, 20);
+      }
+      function closePaletteModal() {
+        backdrop.classList.remove('open');
+      }
+
+      openPalette.addEventListener('click', openPaletteModal);
+      backdrop.addEventListener('click', function (e) { if (e.target === backdrop) closePaletteModal(); });
+      palInput.addEventListener('input', function () { renderPalette(this.value); });
+      palInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          searchInput.value = this.value;
+          closePaletteModal();
+          filterDocs();
+          document.getElementById('docs').scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          openPaletteModal();
+        } else if (e.key === 'Escape' && backdrop.classList.contains('open')) {
+          closePaletteModal();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
